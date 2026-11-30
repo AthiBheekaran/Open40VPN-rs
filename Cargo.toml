@@ -1,0 +1,14 @@
+[package]
+name = "open40vpn"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust Fortinet SSL VPN client"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+native-tls = "0.2"
+urlencoding = "2.1"
+quick-xml = "0.37"
+thiserror = "2"
+zeroize = "1.8"
