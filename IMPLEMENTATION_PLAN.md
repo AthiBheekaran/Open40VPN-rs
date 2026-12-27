@@ -5,31 +5,29 @@
 
 ## Current Status (2026-12-27)
 
-**Overall:** Early synchronous prototype scaffold (pre-Stage 1 completion). It authenticates and checks VPN XML syntax on paper, then exits before tunnel activation. **Not yet compiled or tested in this environment** (`cargo`/`rustc` are not installed on this machine, and there is no `Cargo.lock`).
+**Overall:** Early synchronous prototype scaffold (pre-Stage 1 completion). **Builds cleanly with zero warnings, passes `clippy --all-targets -D warnings`, and passes 14 unit tests** on Pop!_OS 24.04 LTS (`rustc 1.101.0`, OpenSSL `3.0.13`, `ppp 2.4.9`). The binary authenticates and validates VPN XML syntax, then logs out and exits before tunnel activation.
 
 ### Repository & Git State
-- **Branch:** `main` at `348f6df` (`Add Rust OpenFortiVPN client scaffold`).
-- **Remote (`origin`):** `https://github.com/AthiBheekaran/Open40VPN-rs.git` — **diverged / unrelated history** (`1` ahead, `2` behind `origin/main` at `cce36c5`; `origin/main` contains a placeholder README referencing an uncreated Flutter UI).
-- **Uncommitted staged files:** `IMPLEMENTATION_PLAN.md` and `Open40VPN.md` are staged in the git index (`new file`), not yet committed.
+- **Branch:** `main` tracking `origin/main` (`https://github.com/AthiBheekaran/Open40VPN-rs.git`), histories reconciled via merge commit `603a5f6`.
+- **Toolchain & system:** `rustc`/`cargo` `1.101.0` (`clippy`, `rustfmt`), `libssl-dev` (`openssl 3.0.13`), and `ppp` (`/usr/sbin/pppd 2.4.9`) installed; `Cargo.lock` generated and committed.
 
 ### Stage Progress Summary
 
 | Stage | Status | Notes |
 |---|---|---|
 | Stage 0 — Compatibility Inventory | Not started | No `COMPAT_CHECKLIST.md` or sanitized fixtures yet. |
-| Stage 1 — Crate & Pure Protocol | Partial | `Cargo.toml` and basic `src/{main,config,gateway,ppp}.rs` exist (flat layout, synchronous `std` + `native-tls` rather than the planned `tokio` + `rustls` layout). No `tests/` directory, no `#[cfg(test)]` tests, no `Cargo.lock`, and `thiserror` is unused. |
-| Stage 2 — TLS & Control Plane | Partial | Direct TCP+TLS, custom single-PEM CA, password/cookie `/remote/logincheck`, `/remote/index`, `/remote/fortisslvpn`, `/remote/fortisslvpn_xml` (syntax validation only — fields are not extracted), and `/remote/logout` exist. Missing OTP/FTM/SAML, proxy, interface binding, cert pins, client certs/PKCS#11, and chunked HTTP support. |
-| Stage 3 — PPP & Data Plane | Minimal codec only | `gateway::frame` (incremental 6-byte codec) and `ppp::hdlc` (single-frame HDLC/FCS codec) exist but are unused (no PTY, `pppd` spawn, relay, IPCP observer, or `/remote/sslvpn-tunnel` switch). |
+| Stage 1 — Crate & Pure Protocol | Partial | `Cargo.toml`, `Cargo.lock`, and `src/{main,config,gateway,ppp}.rs` compile cleanly (synchronous `std` + `native-tls`, flat layout). 14 inline `#[cfg(test)]` unit tests pass. `thiserror` is used for `gateway::frame::FrameError`. No `tests/` integration/property tests yet. |
+| Stage 2 — TLS & Control Plane | Partial | Direct TCP+TLS, multi-cert PEM CA loading, IPv6 `Host` bracketing, password/cookie `/remote/logincheck`, buffered bounded HTTP response parsing (`Content-Length` and `Connection: close`), exact status-code checks, `Set-Cookie`-scoped cookie extraction, `/remote/index`, `/remote/fortisslvpn`, `/remote/fortisslvpn_xml` (syntax validation only — fields are not extracted), and `/remote/logout` (including on XML failure). Missing OTP/FTM/SAML, proxy, interface binding, cert pins, client certs/PKCS#11, and chunked HTTP support. |
+| Stage 3 — PPP & Data Plane | Codec only | `gateway::frame` (incremental 6-byte codec) and `ppp::hdlc` (single-frame + streaming `Decoder` HDLC/FCS codec) are unit-tested but not yet wired to a PTY, `pppd` spawn, relay, IPCP observer, or `/remote/sslvpn-tunnel` switch. |
 | Stage 4 — Network Configuration | Not started | No route or DNS snapshot/apply/restore code. |
 | Stage 5 — Hardening & Parity | Not started | No signal handling, syslog/journald, fuzzing, or end-to-end tests. |
 
-### Known Issues & Tech Debt Found in Review
-- **Build/verification gap:** Cannot verify compilation or warnings (`cargo`/`rustc` missing). Likely warnings: `unused_mut` on `cfg` in `src/main.rs`, unused `mod ppp` / `gateway::frame` / `gateway::header` / `cli.verbose`, and unused `thiserror` dependency.
-- **HTTP parser (`src/gateway.rs`):** Reads 1 byte at a time; re-scans headers on every byte of the body; drops response bodies when `Content-Length` is absent; does not validate `Set-Cookie` header name in `get_cookie()`; uses loose `status.contains("200")` checks and ignores status codes for `/remote/index`, `/remote/fortisslvpn`, and `/remote/logout`; always sends `Cookie:` / `Content-Type:` / `Content-Length:` even on `GET` or unauthenticated `POST`.
-- **XML & CA (`src/gateway.rs`):** `fetch_vpn_config()` only validates XML syntax (does not extract IP, DNS, search suffix, or routes). `Certificate::from_pem()` loads only the first cert if given a multi-cert PEM bundle.
-- **Config & security (`src/config.rs`, `src/main.rs`):** Inline `#` splitting truncates values containing `#` (e.g., passwords); invalid `persistent` values in config silently default to `0`; `host` and `cookie` are not checked for CRLF injection; `Cli`/intermediate `String` copies of secrets are not zeroized and `run_control()` returns a plain `String` cookie; `main.rs` skips `logout()` when `fetch_vpn_config()` fails.
-- **HDLC (`src/ppp.rs`):** `hdlc::decode()` strips all `0x7e` bytes instead of framing streams, so it cannot handle split or concatenated frames.
-- **Docs:** `README.md` previously referenced `../openfortivpn/` for `Open40VPN.md` and `IMPLEMENTATION_PLAN.md` (fixed to point to the repo root).
+### Remaining Known Gaps
+- **XML field extraction (`src/gateway.rs`):** `fetch_vpn_config()` validates XML syntax only (does not extract assigned IP, DNS, search suffix, or split routes).
+- **Chunked HTTP (`src/gateway.rs`):** Explicitly rejected until implemented.
+- **Secret zeroization (`src/config.rs`):** `Cli.password` and `Cli.cookie` remain plain `Option<String>` from `clap`; intermediate config/stdin/cookie copies are zeroized with `Zeroizing<String>`.
+- **Control-plane features:** OTP/FTM/SAML, certificate pin fallback, proxy, interface binding, client certs/PKCS#11, and certificate-only auth.
+- **Data plane & OS lifecycle:** PTY/`pppd` supervision, bidirectional relay, IPCP readiness observation, route/DNS snapshot/apply/restore, and signal-aware reconnect cancellation.
 
 ---
 

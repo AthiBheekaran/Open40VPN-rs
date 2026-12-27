@@ -8,30 +8,43 @@ use std::{process::ExitCode, time::Duration};
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let mut cfg = match Config::load(&cli) {
+    let cfg = match Config::load(&cli) {
         Ok(c) => c,
-        Err(e) => { eprintln!("open40vpn: {e}"); return ExitCode::FAILURE; }
+        Err(e) => {
+            eprintln!("open40vpn: {e}");
+            return ExitCode::FAILURE;
+        }
     };
-    match cfg.validate() {
-        Ok(()) => {},
-        Err(e) => { eprintln!("open40vpn: {e}"); return ExitCode::FAILURE; }
+    if let Err(e) = cfg.validate() {
+        eprintln!("open40vpn: {e}");
+        return ExitCode::FAILURE;
+    }
+    if cli.verbose > 0 {
+        eprintln!("open40vpn: connecting to {}:{}", cfg.host, cfg.port);
     }
     let persistent = cfg.persistent;
     loop {
         match gateway::run_control(&cfg) {
             Ok(cookie) => {
                 eprintln!("Authenticated and allocated VPN session.");
-                if let Err(e) = gateway::fetch_vpn_config(&cfg, &cookie) {
+                let config_res = gateway::fetch_vpn_config(&cfg, &cookie);
+                if let Err(ref e) = config_res {
                     eprintln!("open40vpn: VPN configuration request failed: {e}");
-                    return ExitCode::FAILURE;
+                } else {
+                    eprintln!("The HTTPS control plane is ready. PPP PTY relay and network configuration are not implemented in this build.");
                 }
-                eprintln!("The HTTPS control plane is ready. PPP PTY relay and network configuration are not implemented in this build.");
-                let _ = gateway::logout(&cfg, &cookie);
+                if let Err(e) = gateway::logout(&cfg, &cookie) {
+                    if cli.verbose > 0 {
+                        eprintln!("open40vpn: logout failed: {e}");
+                    }
+                }
                 return ExitCode::FAILURE;
             }
             Err(e) => {
                 eprintln!("open40vpn: {e}");
-                if persistent == 0 { return ExitCode::FAILURE; }
+                if persistent == 0 {
+                    return ExitCode::FAILURE;
+                }
                 std::thread::sleep(Duration::from_secs(persistent as u64));
             }
         }
