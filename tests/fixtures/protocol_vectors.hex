@@ -1,0 +1,14 @@
+# Verified RFC 1662 HDLC, 6-byte gateway frame, and PPP LCP/IPCP test vectors.
+# All IP addresses use RFC 5737 documentation ranges (192.0.2.0/24, 198.51.100.0/24).
+
+# LCP Configure-Request (c0 21 01 01 00 04)
+lcp_gw_frame=000c50500006c02101010004
+lcp_hdlc_with_ac=7eff7d23c0217d217d217d207d24d1b57e
+lcp_hdlc_no_ac=7ec0217d217d217d207d246a9b7e
+
+# IPCP Configure-Ack (IP=198.51.100.10, DNS1=192.0.2.53, DNS2=198.51.100.53)
+ipcp_ack_ip_dns_gw_frame=001e505000188021020100160306c633640a8106c00002358306c6336435
+ipcp_ack_ip_dns_hdlc=7eff7d2380217d227d217d207d367d237d26c633647d2a817d26c07d207d2235837d26c63364355d7d217e
+
+# IPCP empty Configure-Request (end-of-negotiation marker per src/io.c)
+ipcp_empty_req_gw_frame=000c50500006802101010004

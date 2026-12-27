@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 110
+
+ret=1&reqid=123456&polid=1&grp=test-group&portal=full-access&magic=FAKE_MAGIC_VALUE&peer=0&tokeninfo=ftm_push

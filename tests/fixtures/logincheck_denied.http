@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 59
+
+ret=0<!--sslvpnerrmsgkey=sslvpn_login_permission_denied-->

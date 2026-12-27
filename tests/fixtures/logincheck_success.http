@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Set-Cookie: SVPNCOOKIE=FAKE_SESSION_COOKIE_FOR_TESTING; path=/; HttpOnly; Secure
+Content-Length: 5
+
+ret=1

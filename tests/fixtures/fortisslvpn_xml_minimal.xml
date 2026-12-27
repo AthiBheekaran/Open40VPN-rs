@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sslvpn-tunnel ver='2'>
+  <tunnel-method value='ppp'/>
+  <ipv4>
+    <assigned-addr ipv4='198.51.100.20'/>
+  </ipv4>
+</sslvpn-tunnel>

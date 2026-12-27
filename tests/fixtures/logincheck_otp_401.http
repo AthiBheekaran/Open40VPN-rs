@@ -1,0 +1,12 @@
+HTTP/1.1 401 Authorization Required
+Content-Type: text/html
+Content-Length: 255
+
+<html><body>
+<FORM ACTION="/remote/logincheck" METHOD="POST">
+Please enter your token code:<br>
+<INPUT TYPE="hidden" NAME="csrf" VALUE="FAKE_CSRF_TOKEN">
+<INPUT TYPE="password" NAME="code" VALUE="">
+<INPUT TYPE="submit" VALUE="OK">
+</FORM>
+</body></html>

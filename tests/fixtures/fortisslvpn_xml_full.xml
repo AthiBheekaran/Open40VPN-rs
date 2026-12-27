@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sslvpn-tunnel ver='2' dtls='1' patch='1'>
+  <dtls-config heartbeat-interval='10' heartbeat-fail-count='10' heartbeat-idle-timeout='10'/>
+  <tunnel-method value='ppp'/>
+  <fos platform='FGVM64' major='7' minor='0'/>
+  <auth-ses check-src-ip='1'/>
+  <client-config save-password='off' keep-alive='off' auto-connect='off'/>
+  <ipv4>
+    <dns domain='vpn.example.test'/>
+    <dns ip='192.0.2.53'/>
+    <dns ip='198.51.100.53'/>
+    <assigned-addr ipv4='198.51.100.10'/>
+    <split-tunnel-info>
+      <addr ip='192.0.2.0' mask='255.255.255.0'/>
+      <addr ip='203.0.113.0' mask='255.255.255.0'/>
+    </split-tunnel-info>
+  </ipv4>
+</sslvpn-tunnel>
